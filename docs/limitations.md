@@ -2,6 +2,21 @@
 
 Updated at the end of every milestone.
 
+## Milestone 10 (signals and risk)
+
+- **Signals need out-of-sample history.** Until M9 walk-forward predictions have accumulated (250 dates by
+  default), every signal is NO SIGNAL. That is intended.
+- **Comparable-forecast buckets reuse the history the weights were fitted on**, so the reported distribution is
+  slightly optimistic. Weights are refitted at each date using only outcomes known by then.
+- **Base rate for the skill test** is the full-history event rate, which is known only in hindsight; this makes
+  the test slightly harder to pass, not easier.
+- **Historical stress windows** need prices for those dates in the store; with the sample-tier Sharadar key
+  they are empty and reported as missing.
+- **Parametric and Monte Carlo VaR** assume constant weights over the horizon and no intra-horizon trading.
+- **Option stress uses BSM** (European, no dividends) for speed; American early exercise is ignored in shocks.
+- **Sector data** comes from `ref.classification`, which is filled only when a vendor supplies it (Sharadar
+  TICKERS does). Names without a sector appear as "Unclassified".
+
 ## Milestone 9 (machine-learning engine)
 
 - **Calibrated classifiers are fitted on 80% of each training window**; the rest calibrates them. A model refit

@@ -80,5 +80,6 @@ docs/          methodology, limitations, milestones
 - [Options analytics](docs/options.md): pricing, implied volatility, surface, features and strategies.
 - [Backtesting](docs/backtesting.md): timeline, costs, metrics, walk-forward and sensitivity tools.
 - [Machine learning](docs/ml.md): targets, purged walk-forward validation, calibration and the model registry.
+- [Signals and risk](docs/signals_risk.md): NO SIGNAL policy, VaR, stress tests and exposures.
 - [Known limitations](docs/limitations.md): updated at every milestone.
 - [Milestones](docs/milestones.md): plan and status.
