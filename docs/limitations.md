@@ -2,6 +2,21 @@
 
 Updated at the end of every milestone.
 
+## Milestone 8 (options backtesting)
+
+- **End-of-day quotes only.** Fills use the next session's closing NBBO, so intraday entries and exits, and the
+  size available at the quote, are not modelled. Quoted size is not enforced.
+- **Assignment is a rule, not a forecast.** Early assignment follows the dividend and low-extrinsic rules above.
+  Real assignment is random and can happen earlier or not at all.
+- **Pin risk and after-hours moves** at expiry are ignored: settlement uses the official close.
+- **Margin is not modelled.** Equity can fall below broker maintenance requirements without a margin call.
+- **Splits close positions** rather than adjusting contracts; special dividends that trigger OCC adjustments are
+  treated as ordinary dividends.
+- **Strike selection uses European deltas** from the mid, an approximation for American equity options.
+- **Stock legs** (covered calls) are not supported in chain backtests yet; covered-call analytics exist in M6.
+- **Tests use synthetic chains** generated with BSM. No ThetaData history has been replayed yet; that needs
+  the Theta Terminal running on your machine.
+
 ## Milestone 7 (equity backtester)
 
 - **Daily bars only.** Fills are at the open plus modelled slippage; intraday paths, auctions and queue position

@@ -280,3 +280,23 @@ def test_backtest_from_store_matches_frames_and_handles_split(engine):
     b = run_backtest(BuyAndHold(("AAA",)), ref, cfg, start=25)
     np.testing.assert_allclose(a.equity.to_numpy(), b.equity.to_numpy(), rtol=1e-9)
     assert "split" in set(a.events["event"])
+
+
+def test_option_chains_from_store_feed_the_options_backtest(engine):
+    from astra.backtest.options_engine import UnderlyingData, chains_from_store, run_options_backtest
+    from astra.options.strategies import long_call
+    from tests.unit.test_options_backtest import Scripted
+
+    q = make_option_quotes()
+    q["quote_time"] = (q["quote_time"] + pd.Timedelta(hours=15, minutes=59)).dt.tz_localize("America/New_York")
+    with session_scope(engine) as s:
+        IngestService(s).ingest(batch("option_quotes", q))
+        store = snapshot(s)
+        days = pd.DatetimeIndex(sorted(q["quote_time"].dt.tz_localize(None).dt.normalize().unique()))
+        chains = chains_from_store(store, "TEST", days)
+    assert (chains["origin"] == "observed").all() and chains["quote_date"].nunique() == len(days)
+    px = q.groupby(q["quote_time"].dt.tz_localize(None).dt.normalize())["underlying_price"].first()
+    bars = pd.DataFrame({"open": px, "close": px})
+    res = run_options_backtest(Scripted(long_call(100.0, date(2024, 4, 19))), chains, UnderlyingData(bars),
+                               data_source="snapshot:test")
+    assert res.fills["price"].iloc[0] == q[(q["right"] == "C") & (q["strike"] == 100)]["ask"].iloc[1]

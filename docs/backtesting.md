@@ -53,3 +53,29 @@ information ratio. A "trade" is one closing fill, and its P&L uses average cost 
 
 `market_data_from_store(store, start, end)` takes the universe listed at `start`, including names that delist
 later, plus their unadjusted bars, corporate actions and delisting dates from a snapshot.
+
+# Options backtesting on historical chains (M8)
+
+`run_options_backtest(strategy, chains, UnderlyingData(bars, dividends, splits), config, data_source=...)`
+replays observed daily chains. `chains_from_store(store, underlying, sessions)` reads them from a snapshot.
+Rows whose `origin` is anything but `observed` are refused.
+
+- **Fills:** an order decided on session t fills at the quotes of the next session on which every leg is quoted:
+  buys at the ask, sells at the bid, plus an optional share of the spread, plus a per-contract commission. If a
+  leg stays unquoted for `max_fill_lag` sessions the order is cancelled. No price is interpolated.
+- **Marks:** daily at the mid, with a conservative liquidation equity (longs at bid, shorts at ask) reported
+  beside it. Contracts without a quote keep their last mark and the day is logged as stale.
+- **Expiry:** contracts in the money by at least $0.01 against the underlying close are exercised or assigned.
+  Physical settlement creates stock that is sold or covered at the next open with equity slippage. Cash
+  settlement pays intrinsic value.
+- **Early exercise and assignment:** the session before an ex-dividend date, in-the-money calls whose extrinsic
+  value is below the dividend are exercised (long) or assigned (short). Short in-the-money options with extrinsic
+  value under `early_assignment_extrinsic` are assumed assigned. Shares held over an ex-date receive or pay the
+  dividend.
+- **Splits:** positions are closed the session before a split's ex-date, because OCC contract adjustments are
+  not modelled.
+- **Trades:** each strategy trade records entry and exit dates, cash flows, costs (commission plus distance from
+  mid), exit reason and P&L, including settlement stock.
+
+Example rule strategies (`PutCreditSpread`, `IronCondorStrategy`) pick an expiry near a target DTE and strikes by
+delta (European IV from the mid, used only for selection), and exit on profit target, stop loss or days to expiry.
