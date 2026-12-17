@@ -75,5 +75,6 @@ docs/          methodology, limitations, milestones
 - [Data quality](docs/data_quality.md): every rule, its severity and how it is computed.
 - [Point-in-time storage](docs/point_in_time.md): availability times, snapshots, adjustment convention.
 - [Data providers](docs/providers.md): Sharadar and ThetaData setup and conversion rules.
+- [Features](docs/features.md): catalog, formulas and point-in-time tests.
 - [Known limitations](docs/limitations.md): updated at every milestone.
 - [Milestones](docs/milestones.md): plan and status.

@@ -148,14 +148,16 @@ class PointInTimeStore:
         ids = self.security_ids(symbols, t)
         f = m.Fundamental
         q = (
-            select(f.security_id, f.fiscal_period, f.period_end, f.line_item, f.value, f.filed_at, f.restated)
+            select(f.security_id, f.fiscal_period, f.period_end, f.line_item, f.value, f.filed_at, f.restated,
+                   f.available_at)
             .where(self._visible(f, t), f.security_id.in_(list(ids.values())))
         )
         if line_items:
             q = q.where(f.line_item.in_(list(line_items)))
         q = q.order_by(f.security_id, f.line_item, f.fiscal_period, f.available_at.desc(), f.id.desc()).ext(distinct_on(
             f.security_id, f.line_item, f.fiscal_period))
-        cols = ["security_id", "fiscal_period", "period_end", "line_item", "value", "filed_at", "restated"]
+        cols = ["security_id", "fiscal_period", "period_end", "line_item", "value", "filed_at", "restated",
+                "available_at"]
         df = pd.DataFrame(self.s.execute(q).all(), columns=cols)
         if df.empty or not latest_only:
             return df
