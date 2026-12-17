@@ -31,3 +31,7 @@ class ForbiddenOperation(AstraError):
 
 class LookAheadError(AstraError):
     """A query asked for information beyond what was available at the requested time or snapshot."""
+
+
+class InsufficientDataError(AstraError):
+    """A study was asked to run on too few observations to be meaningful. No estimate is produced."""
