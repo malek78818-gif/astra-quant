@@ -7,7 +7,7 @@
 | M3 | Real provider adapters (equities, fundamentals, one options vendor) | Done offline (PR #3); live check needs your keys |
 | M4 | Feature engine (technical, statistical, fundamental) with leakage tests | Done (PR #4) |
 | M5 | Statistical research modules | Done (PR #5) |
-| M6 | Options analytics (pricing, IV, greeks, surface) | |
+| M6 | Options analytics (pricing, IV, greeks, surface) | Done (PR #6) |
 | M7 | Equity backtesting engine | |
 | M8 | Chain-based options backtesting | |
 | M9 | Machine-learning engine | |
