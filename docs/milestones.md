@@ -1,0 +1,19 @@
+# Milestones
+
+| # | Milestone | Status |
+| --- | --- | --- |
+| M1 | Foundations and data-quality engine | Done (this PR) |
+| M2 | PostgreSQL schema, lineage, snapshots, point-in-time store, corporate-action adjustment | Next |
+| M3 | Real provider adapters (equities, fundamentals, one options vendor) | Needs vendor choice and API keys |
+| M4 | Feature engine (technical, statistical, fundamental, options) with leakage tests | |
+| M5 | Statistical research modules | |
+| M6 | Options analytics (pricing, IV, greeks, surface) | |
+| M7 | Equity backtesting engine | |
+| M8 | Chain-based options backtesting | |
+| M9 | Machine-learning engine | |
+| M10 | Signals and portfolio risk | |
+| M11 | Paper trading | |
+| M12 | Streamlit dashboard and full documentation | |
+
+Each milestone ends with: automated tests passing, an inspection of the implementation, calculation checks
+against independent references, and an update to `docs/limitations.md`.

@@ -1,0 +1,45 @@
+# Astra Quant default configuration.
+# Secrets (API keys) are NEVER placed here: use ASTRA_<PROVIDER>_API_KEY environment variables.
+environment: dev
+log_level: INFO
+database_url: postgresql+psycopg://astra:astra@localhost:5432/astra   # override with ASTRA_DATABASE_URL
+data_root: ./var/data
+calendar: XNYS
+paper_only: true   # cannot be disabled
+
+providers:
+  local_files:
+    enabled: true
+    kind: csv
+    root: ./var/imports
+    source_label: "user-supplied export (set to the real vendor name)"
+    point_in_time: false
+    datasets: [daily_bars, corporate_actions]
+  tiingo:
+    enabled: false
+    kind: tiingo
+    base_url: https://api.tiingo.com
+    rate_limit_per_min: 50
+    datasets: [daily_bars, corporate_actions]
+  sharadar:
+    enabled: false
+    kind: sharadar
+    base_url: https://data.nasdaq.com/api/v3
+    rate_limit_per_min: 300
+    point_in_time: true
+    datasets: [daily_bars, corporate_actions, fundamentals, classifications]
+  thetadata:
+    enabled: false
+    kind: thetadata
+    base_url: http://127.0.0.1:25510
+    rate_limit_per_min: 600
+    datasets: [option_chains]
+
+quality:
+  stale_run_length: 5            # identical closes on N consecutive sessions => stale
+  abnormal_return_mad_z: 10.0    # robust z-score threshold for abnormal daily returns
+  abnormal_return_min_abs: 0.25  # ...and at least this absolute log-return magnitude
+  split_ratio_tolerance: 0.03    # price ratio within 3% of a common split ratio => split-like
+  max_relative_spread: 0.5       # (ask-bid)/mid above this => WIDE_SPREAD
+  adjustment_tolerance: 0.0001   # tolerance when reconciling adjusted vs unadjusted returns
+  block_on_critical: true        # critical issues block downstream use unless an override is recorded
