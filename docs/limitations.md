@@ -4,9 +4,12 @@ Updated at the end of every milestone.
 
 ## Milestone 3 (Sharadar and ThetaData adapters)
 
-- **Not yet run against the live APIs.** The adapters follow the vendors' published documentation (read on
-  2026-12-17) and are tested offline with hand-written responses of the documented shape. The first live run
-  (`astra ingest ... --dry-run`) may reveal field differences; they will be fixed before any research uses the data.
+- **Live checks so far (2026-12-17).** A Sharadar dry run on a sample-tier key confirmed the SEP, ACTIONS
+  and TICKERS formats. AAPL Sep–Dec 2018 bars were un-split correctly (close 228.36 on 2018-09-04) and passed
+  every data-quality check, including dividend reconciliation against Sharadar's `closeadj`. Dividends converted
+  to as-paid amounts match AAPL's history ($0.73 in 2018 and $0.205 after the 2020 4:1 split). SF1 and SFP
+  returned no rows on that key, so fundamentals and ETF prices are still untested live. ThetaData has not been
+  run live.
 - **Unsplit OHLV is derived.** Sharadar publishes split-adjusted open/high/low/volume; Astra recovers unadjusted
   values with the split factor. Close is observed directly (`closeunadj`).
 - **SF1 filing time of day** is unknown; 23:59 New York on the filing date is used.

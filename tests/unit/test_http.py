@@ -60,3 +60,13 @@ def test_client_errors_are_not_retried():
 def test_gives_up_after_max_attempts():
     with pytest.raises(ProviderHTTPError):
         _client(lambda req: httpx.Response(503), attempts=2).get("/t", {})
+
+
+def test_configure_logging_silences_url_logging_libraries():
+    import logging
+
+    from astra.core.logging import configure_logging
+
+    configure_logging("DEBUG")
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
+    assert logging.getLogger("httpcore").getEffectiveLevel() >= logging.WARNING
