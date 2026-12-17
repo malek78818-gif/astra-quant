@@ -105,9 +105,53 @@ class SecurityResolver:
             self._cache[key] = sid
         return sid
 
-    def resolve_frame(self, df: pd.DataFrame, date_col: str, asset_type: str = "stock") -> pd.Series:
+    def resolve_vendor(self, vendor: str, vendor_id: str, symbol: str, on: date, asset_type: str = "stock") -> int:
+        """Resolve by a vendor's permanent id (e.g. Sharadar permaticker); record the symbol if new."""
+        sec = self.s.execute(
+            select(m.Security).where(m.Security.vendor_ids[vendor].astext == str(vendor_id))
+        ).scalar_one_or_none()
+        if sec is None:
+            sid = self.resolve(symbol, on, asset_type, create=False)
+            if sid is not None:
+                sec = self.s.get(m.Security, sid)
+                taken = sec is not None and sec.vendor_ids.get(vendor) not in (None, str(vendor_id))
+                if taken:
+                    sec = None  # ticker reused by a different company: new identity
+            if sec is None:
+                sec = m.Security(asset_type=asset_type, vendor_ids={})
+                self.s.add(sec)
+                self.s.flush()
+            sec.vendor_ids = {**sec.vendor_ids, vendor: str(vendor_id)}
+        self.s.flush()
+        sym = symbol.upper()
+        hist = self.s.execute(
+            select(m.SymbolHistory).where(m.SymbolHistory.security_id == sec.security_id,
+                                          m.SymbolHistory.symbol == sym)
+        ).scalars().first()
+        if hist is None:
+            # close any open interval of this symbol held by another security (ticker reuse)
+            for other in self.s.execute(
+                select(m.SymbolHistory).where(m.SymbolHistory.symbol == sym, m.SymbolHistory.valid_to.is_(None),
+                                              m.SymbolHistory.security_id != sec.security_id)
+            ).scalars():
+                other.valid_to = on
+            self.s.add(m.SymbolHistory(security_id=sec.security_id, symbol=sym, valid_from=on))
+        elif hist.valid_from > on:
+            hist.valid_from = on
+        self.s.flush()
+        self._cache.clear()
+        return sec.security_id
+
+    def resolve_frame(self, df: pd.DataFrame, date_col: str, asset_type: str = "stock",
+                      vendor: str | None = None) -> pd.Series:
         first = df.groupby("symbol")[date_col].min()
-        ids = {sym: self.resolve(str(sym), pd.Timestamp(d).date(), asset_type) for sym, d in first.items()}
+        ids: dict[Any, int | None]
+        if vendor and "vendor_id" in df.columns and df["vendor_id"].notna().all():
+            vid = df.groupby("symbol")["vendor_id"].first().to_dict()
+            ids = {sym: self.resolve_vendor(vendor, str(vid[sym]), str(sym), pd.Timestamp(d).date(), asset_type)
+                   for sym, d in first.items()}
+        else:
+            ids = {sym: self.resolve(str(sym), pd.Timestamp(d).date(), asset_type) for sym, d in first.items()}
         return df["symbol"].map(ids)
 
 
@@ -186,7 +230,7 @@ class IngestService:
         return inferred, pd.Series(True, index=df.index)
 
     def _write_bars(self, batch: RawBatch, df: pd.DataFrame, asset_type: str) -> None:
-        sid = self.resolver.resolve_frame(df, "session_date", asset_type)
+        sid = self.resolver.resolve_frame(df, "session_date", asset_type, vendor=batch.provider)
         avail, inferred = self._availability(df, "available_at", _session_close_utc(df["session_date"], self.lag))
         out = self._lineage(df).assign(
             security_id=sid.astype("int64"), session_date=pd.to_datetime(df["session_date"]).dt.date,

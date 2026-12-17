@@ -70,7 +70,7 @@ def test_unsupported_capability_raises():
 
 def test_registry_refuses_unimplemented_network_providers(tmp_path):
     s = Settings(providers={"t": ProviderConfig(enabled=True, kind="tiingo")})
-    with pytest.raises(ConfigError, match="M3"):
+    with pytest.raises(ConfigError, match="not in the current plan"):
         build_providers(s)
     s = Settings(providers={"f": ProviderConfig(enabled=True, kind="csv", root=str(tmp_path), source_label="v")})
     assert "f" in build_providers(s)

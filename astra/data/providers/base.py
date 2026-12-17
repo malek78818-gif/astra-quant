@@ -87,6 +87,8 @@ class MarketDataProvider(Protocol):
 
     def fetch_option_chain(self, underlying: str, as_of: date) -> RawBatch: ...
 
+    def fetch_fundamentals(self, symbols: Sequence[str], start: date, end: date) -> RawBatch: ...
+
 
 class BaseProvider:
     """Convenience base: unsupported capabilities raise instead of returning anything."""
@@ -108,4 +110,8 @@ class BaseProvider:
 
     def fetch_option_chain(self, underlying: str, as_of: date) -> RawBatch:
         self.require(Capability.OPTION_CHAINS)
+        raise NotImplementedError
+
+    def fetch_fundamentals(self, symbols: Sequence[str], start: date, end: date) -> RawBatch:
+        self.require(Capability.FUNDAMENTALS)
         raise NotImplementedError

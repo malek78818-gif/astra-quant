@@ -4,7 +4,7 @@ An institutional-style **quantitative research and paper-trading laboratory** fo
 options. It is strictly educational: there is no brokerage connectivity, no real-money execution and no
 autonomous trading, and the test suite fails if a brokerage SDK or order-routing code is added.
 
-> Status: **Milestone 2 of 12** (database and point-in-time store). See the
+> Status: **Milestone 3 of 12** (Sharadar and ThetaData adapters; live check pending keys). See the
 > [architecture and implementation plan](https://claude.ai/artifact/2aay4Zc29ZTreH7jSFG99n) and
 > [`docs/milestones.md`](docs/milestones.md).
 
@@ -55,7 +55,8 @@ astra/
   config/      typed settings (pydantic) and YAML loading
   core/        types, errors, NYSE calendar, hashing, structured logging
   data/
-    providers/ provider protocol, lineage-stamped RawBatch, CSV file provider, registry
+    providers/ provider protocol, RawBatch, HTTP client, Sharadar, ThetaData, CSV file provider, registry
+    reference.py listing/delisting dates and classifications from vendor reference data
     quality/   data-quality checks and engine
     corporate_actions.py  split/dividend adjustment factors
     ingest.py  lineage-preserving ingestion into PostgreSQL
@@ -73,5 +74,6 @@ docs/          methodology, limitations, milestones
 
 - [Data quality](docs/data_quality.md): every rule, its severity and how it is computed.
 - [Point-in-time storage](docs/point_in_time.md): availability times, snapshots, adjustment convention.
+- [Data providers](docs/providers.md): Sharadar and ThetaData setup and conversion rules.
 - [Known limitations](docs/limitations.md): updated at every milestone.
 - [Milestones](docs/milestones.md): plan and status.

@@ -16,6 +16,10 @@ def _stderr_logger(*_: Any) -> structlog.PrintLogger:
 
 def configure_logging(level: str = "INFO", json: bool = True) -> None:
     logging.basicConfig(format="%(message)s", stream=sys.stderr, level=getattr(logging, level.upper()))
+    # httpx/httpcore log full request URLs at INFO, which would include API keys passed as query parameters.
+    # Astra logs its own redacted URLs instead.
+    for noisy in ("httpx", "httpcore"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     processors: list[Any] = [
         structlog.contextvars.merge_contextvars,
         structlog.processors.add_log_level,

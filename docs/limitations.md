@@ -2,6 +2,28 @@
 
 Updated at the end of every milestone.
 
+## Milestone 3 (Sharadar and ThetaData adapters)
+
+- **Live checks so far (2026-12-17).** A Sharadar dry run on a sample-tier key confirmed the SEP, ACTIONS
+  and TICKERS formats. AAPL Sep–Dec 2018 bars were un-split correctly (close 228.36 on 2018-09-04) and passed
+  every data-quality check, including dividend reconciliation against Sharadar's `closeadj`. Dividends converted
+  to as-paid amounts match AAPL's history ($0.73 in 2018 and $0.205 after the 2020 4:1 split). SF1 and SFP
+  returned no rows on that key, so fundamentals and ETF prices are still untested live. ThetaData has not been
+  run live.
+- **Unsplit OHLV is derived.** Sharadar publishes split-adjusted open/high/low/volume; Astra recovers unadjusted
+  values with the split factor. Close is observed directly (`closeunadj`).
+- **SF1 filing time of day** is unknown; 23:59 New York on the filing date is used.
+- **Sector and industry** from TICKERS are current values only. Point-in-time sector exposure before the
+  retrieval date is unavailable until a historical classification source is added.
+- **Ticker changes** are handled through Sharadar's permaticker, but `ACTIONS` ticker-change events are not yet
+  replayed into `ref.symbol_history`; a renamed company's old ticker resolves only through bars ingested under it.
+- **Spin-offs** are recorded and reported (warning), not adjusted for.
+- **ThetaData quote/underlying timing.** Option bid/ask are from report generation (~17:15 New York) while the
+  underlying price is the 16:00 close; the intrinsic-value check is a warning for that reason.
+- **Greeks and IV from ThetaData are not ingested**; Astra computes its own in M6 so models are consistent.
+- **Bulk history.** Ingesting many years of full chains row-by-row into PostgreSQL will be slow; Parquet
+  partitions for bulk chains arrive with options backtesting (M8).
+
 ## Milestone 2 (database and point-in-time store)
 
 - **Inferred availability.** Vendors rarely publish when an end-of-day bar became available, so bars use
@@ -22,8 +44,7 @@ Updated at the end of every milestone.
 ## Milestone 1 (foundations and data quality)
 
 - (Resolved in M2: issues and lineage are now persisted in `ops.dq_issue` and `ops.ingest_batch`.)
-- **Only a file provider.** Network adapters (Tiingo, Sharadar, SEC EDGAR, an options vendor) arrive in M3.
-  Enabling one in config today raises a `ConfigError` instead of silently falling back to another source.
+- (Resolved in M3: Sharadar and ThetaData adapters added. Other vendors still raise a `ConfigError` when enabled.)
 - **Calendar coverage.** Session checks use `exchange_calendars` XNYS, whose default history starts about 20 years
   back. Bars outside its coverage are reported as unchecked (info), not validated.
 - **Unscheduled closures.** Market closures outside the calendar library's data (for example national days of

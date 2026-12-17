@@ -54,5 +54,86 @@ def db_upgrade(revision: str = typer.Argument("head")) -> None:
     typer.echo(f"database at {revision}")
 
 
+ingest_app = typer.Typer(help="Fetch from configured providers, run data-quality checks, store with lineage.")
+app.add_typer(ingest_app, name="ingest")
+
+
+def _provider(name: str, config: Path) -> tuple[object, object]:
+    from astra.data.providers.registry import build_providers
+
+    settings = load_settings(config)
+    configure_logging(settings.log_level)
+    providers = build_providers(settings)
+    if name not in providers:
+        raise typer.BadParameter(f"Provider '{name}' is not enabled in {config}")
+    return settings, providers[name]
+
+
+def _store(settings: object, batch: object, dry_run: bool, corporate_actions: object = None) -> None:
+    from astra.config.settings import Settings
+    from astra.data.ingest import IngestService
+    from astra.data.providers.base import RawBatch
+    from astra.db.session import make_engine, session_scope
+
+    assert isinstance(settings, Settings) and isinstance(batch, RawBatch)
+    engine_ = QualityEngine(settings.quality, settings.calendar)
+    if dry_run:
+        rep = engine_.run_batch(batch, corporate_actions=corporate_actions)  # type: ignore[arg-type]
+        typer.echo(json.dumps({"lineage": batch.lineage(), "dq": rep.summary()}, indent=2, default=str))
+        return
+    with session_scope(make_engine(settings.database_url)) as s:
+        res = IngestService(s, engine_).ingest(batch, corporate_actions=corporate_actions)  # type: ignore[arg-type]
+        typer.echo(json.dumps({"batch_id": res.batch_id, "rows": res.rows, "dq_status": res.dq_status,
+                               "dq": res.report.summary()}, indent=2, default=str))
+
+
+@ingest_app.command("equities")
+def ingest_equities(
+    symbols: str = typer.Option(..., help="Comma-separated tickers"),
+    start: str = typer.Option(...), end: str = typer.Option(...),
+    provider: str = typer.Option("sharadar"),
+    fundamentals: bool = typer.Option(True, help="Also fetch as-reported fundamentals"),
+    dry_run: bool = typer.Option(False, help="Fetch and check only; write nothing"),
+    config: Path = typer.Option(Path("config/default.yaml")),
+) -> None:
+    """Prices, corporate actions, reference data (and fundamentals) for a list of tickers."""
+    import pandas as pd_
+
+    from astra.data.providers.sharadar import SharadarProvider
+
+    settings, prov = _provider(provider, config)
+    assert isinstance(prov, SharadarProvider)
+    syms = [x.strip().upper() for x in symbols.split(",") if x.strip()]
+    s0, e0 = pd_.Timestamp(start).date(), pd_.Timestamp(end).date()
+    actions = prov.fetch_corporate_actions(syms, s0, e0)
+    bars = prov.fetch_daily_bars(syms, s0, e0)
+    _store(settings, actions, dry_run)
+    _store(settings, bars, dry_run, corporate_actions=actions.data)
+    if fundamentals:
+        _store(settings, prov.fetch_fundamentals(syms, s0, e0), dry_run)
+    if not dry_run:
+        from astra.data.reference import apply_sharadar_tickers
+        from astra.db.session import make_engine, session_scope
+
+        with session_scope(make_engine(settings.database_url)) as s:  # type: ignore[attr-defined]
+            apply_sharadar_tickers(s, prov.fetch_tickers(syms))
+
+
+@ingest_app.command("options")
+def ingest_options(
+    underlying: str = typer.Option(...), on: str = typer.Option(..., help="Trading date YYYY-MM-DD"),
+    provider: str = typer.Option("thetadata"), max_dte: int | None = typer.Option(None),
+    dry_run: bool = typer.Option(False), config: Path = typer.Option(Path("config/default.yaml")),
+) -> None:
+    """One day's end-of-day option chain for an underlying."""
+    import pandas as pd_
+
+    from astra.data.providers.thetadata import ThetaDataProvider
+
+    settings, prov = _provider(provider, config)
+    assert isinstance(prov, ThetaDataProvider)
+    _store(settings, prov.fetch_option_chain(underlying, pd_.Timestamp(on).date(), max_dte=max_dte), dry_run)
+
+
 if __name__ == "__main__":
     app()
