@@ -2,6 +2,18 @@
 
 Updated at the end of every milestone.
 
+## Milestone 12 (dashboard and documentation)
+
+- **Local, single-user app.** The dashboard has no authentication; run it on your own machine only.
+- **Computations run in the request.** Long backtests and ML runs block the page; there is no job queue, and
+  results are not cached between sessions (registered models are).
+- **Pages show what has been ingested.** With the sample-tier Sharadar key and no ThetaData terminal, most pages
+  will show "no data" messages rather than charts; nothing is filled in.
+- **Dashboard tests** check that every page renders and that the research and backtest buttons run against a
+  synthetic fixture database. They do not check chart appearance.
+- **Live vendor runs are untested here.** Sharadar was checked read-only with a sample-tier key; ThetaData needs
+  Theta Terminal on your machine.
+
 ## Milestone 11 (paper trading)
 
 - **Daily cycle only.** Orders are market-on-open; there are no limit, stop or intraday orders.

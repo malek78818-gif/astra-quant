@@ -205,5 +205,51 @@ def paper_status(account: str, config: Path = typer.Option(Path("config/default.
                            "last_marks": curve.tail(5).to_dict("records")}, indent=2, default=str))
 
 
+snapshot_app = typer.Typer(help="Frozen data snapshots (every research read goes through one).")
+app.add_typer(snapshot_app, name="snapshot")
+
+
+@snapshot_app.command("create")
+def snapshot_create(cutoff: str | None = typer.Option(None, help="Availability cutoff (ISO time, default now UTC)"),
+                    description: str | None = typer.Option(None),
+                    config: Path = typer.Option(Path("config/default.yaml"))) -> None:
+    """Freeze every batch retrieved up to the cutoff. Fails if a batch has open critical DQ issues."""
+    from astra.data.snapshot import create_snapshot
+
+    t = pd.Timestamp(cutoff) if cutoff else pd.Timestamp.now(tz="UTC")
+    if t.tzinfo is None:
+        t = t.tz_localize("UTC")
+    with _session(config) as s:
+        snap = create_snapshot(s, t.to_pydatetime(), description=description)
+        out = {"snapshot_id": snap.snapshot_id, "cutoff": str(snap.cutoff_available_at),
+               "batches": len(snap.batch_ids), "content_hash": snap.content_hash}
+    typer.echo(json.dumps(out, indent=2))
+
+
+@snapshot_app.command("list")
+def snapshot_list(config: Path = typer.Option(Path("config/default.yaml"))) -> None:
+    """List snapshots, newest first."""
+    from sqlalchemy import select
+
+    from astra.db import models as m
+
+    with _session(config) as s:
+        rows = s.execute(select(m.DataSnapshot).order_by(m.DataSnapshot.created_at.desc())).scalars().all()
+        out = [{"snapshot_id": r.snapshot_id, "cutoff": str(r.cutoff_available_at), "batches": len(r.batch_ids),
+                "description": r.description} for r in rows]
+    typer.echo(json.dumps(out, indent=2))
+
+
+@app.command()
+def dashboard(port: int = typer.Option(8501)) -> None:
+    """Start the Streamlit dashboard (reads the database in ASTRA_DATABASE_URL)."""
+    import subprocess
+    import sys
+
+    target = Path(__file__).parent / "dashboard" / "app.py"
+    raise typer.Exit(subprocess.call([sys.executable, "-m", "streamlit", "run", str(target),
+                                      "--server.port", str(port)]))
+
+
 if __name__ == "__main__":
     app()

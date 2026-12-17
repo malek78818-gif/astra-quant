@@ -4,7 +4,7 @@ An institutional-style **quantitative research and paper-trading laboratory** fo
 options. It is strictly educational: there is no brokerage connectivity, no real-money execution and no
 autonomous trading, and the test suite fails if a brokerage SDK or order-routing code is added.
 
-> Status: **Milestone 3 of 12** (Sharadar and ThetaData adapters; live check pending keys). See the
+> Status: **all 12 milestones built** (live vendor checks pending your subscriptions). See the
 > [architecture and implementation plan](https://claude.ai/artifact/2aay4Zc29ZTreH7jSFG99n) and
 > [`docs/milestones.md`](docs/milestones.md).
 
@@ -31,6 +31,15 @@ export ASTRA_DATABASE_URL=postgresql+psycopg://astra:astra@localhost:5432/astra
 export ASTRA_TEST_DATABASE_URL=postgresql+psycopg://astra:astra@localhost:5432/astra_test
 astra db upgrade
 pytest tests/integration
+```
+
+Ingest, freeze a snapshot and open the dashboard (full walkthrough in [`docs/setup.md`](docs/setup.md)):
+
+```bash
+astra ingest equities --symbols SPY,AAPL --start 2015-01-01 --end 2025-12-31 --dry-run
+astra ingest equities --symbols SPY,AAPL --start 2015-01-01 --end 2025-12-31
+astra snapshot create --description "research set 1"
+astra dashboard            # Streamlit, http://localhost:8501
 ```
 
 Run the data-quality engine on a CSV export:
@@ -63,6 +72,15 @@ astra/
     snapshot.py frozen data snapshots and DQ overrides
     pit_store.py point-in-time reads (bars, actions, fundamentals, option chains, universe)
   db/          SQLAlchemy models and sessions
+  features/    feature catalog
+  research/    statistical studies (ResearchResult)
+  options/     pricing, implied volatility, surface, strategies
+  backtest/    equity and chain-based options backtesting, walk-forward
+  ml/          purged walk-forward ML, calibration, model registry
+  signals/     BULLISH / BEARISH / NO SIGNAL engine
+  risk/        VaR, Monte Carlo, stress tests, exposures and limits
+  paper/       hypothetical paper-trading ledger
+  dashboard/   Streamlit + Plotly app (11 pages)
   cli.py       `astra` command
 tests/unit/    unit tests
 tests/integration/ PostgreSQL tests (ingestion, snapshots, look-ahead and leakage properties)
@@ -71,6 +89,9 @@ docs/          methodology, limitations, milestones
 ```
 
 ## Documentation
+
+- [Setup and installation](docs/setup.md) · [Architecture](docs/architecture.md) ·
+  [Testing](docs/testing.md) · [Methodology index](docs/methodology.md) · [Dashboard](docs/dashboard.md)
 
 - [Data quality](docs/data_quality.md): every rule, its severity and how it is computed.
 - [Point-in-time storage](docs/point_in_time.md): availability times, snapshots, adjustment convention.
