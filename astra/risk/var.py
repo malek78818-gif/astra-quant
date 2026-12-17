@@ -44,7 +44,7 @@ def filtered_historical_var(returns: pd.Series, level: float = 0.99) -> tuple[fl
     z = (np.asarray(res.resid) / np.asarray(res.conditional_volatility))
     z = z[np.isfinite(z)]
     f = res.forecast(horizon=1, reindex=False)
-    sigma = float(np.sqrt(f.variance.iloc[-1, 0]))
+    sigma = float(np.sqrt(float(f.variance.to_numpy()[-1, 0])))
     mu = float(res.params["mu"])
     sims = (mu + sigma * z) / 100
     q = np.quantile(sims, 1 - level)
