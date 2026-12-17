@@ -8,7 +8,7 @@
 | M4 | Feature engine (technical, statistical, fundamental) with leakage tests | Done (PR #4) |
 | M5 | Statistical research modules | Done (PR #5) |
 | M6 | Options analytics (pricing, IV, greeks, surface) | Done (PR #6) |
-| M7 | Equity backtesting engine | |
+| M7 | Equity backtesting engine | Done (PR #7) |
 | M8 | Chain-based options backtesting | |
 | M9 | Machine-learning engine | |
 | M10 | Signals and portfolio risk | |

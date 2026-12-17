@@ -251,3 +251,32 @@ def test_vendor_ids_separate_reused_tickers_and_reference_sync(engine):
         assert a["session_date"].max() <= pd.Timestamp("2024-02-15")
         b = store.bars(["ABC"], "2024-01-01", "2024-12-31", as_of=ny("2024-06-28 20:00"))
         assert b["session_date"].min() == pd.Timestamp("2024-05-01")  # the new company only
+
+
+def test_backtest_from_store_matches_frames_and_handles_split(engine):
+    from astra.backtest import BacktestConfig, CostModel, MarketData, run_backtest
+    from astra.backtest.data import market_data_from_store
+    from astra.backtest.strategies import BuyAndHold
+
+    bars = make_bars("AAA")
+    for c in ("open", "high", "low", "close"):
+        bars.loc[70:, c] = bars.loc[70:, c] / 2
+    bars.loc[70:, "volume"] *= 2
+    ex = bars.loc[70, "session_date"]
+    ca = pd.DataFrame({"symbol": ["AAA"], "action_type": ["split"], "ex_date": [ex], "ratio": [2.0],
+                       "amount": [np.nan], "announced_at": [ny("2024-03-20 08:00")]})
+    with session_scope(engine) as s:
+        svc = IngestService(s)
+        svc.ingest(batch("daily_bars", bars), corporate_actions=ca)
+        svc.ingest(batch("corporate_actions", ca))
+        store = snapshot(s)
+        d = market_data_from_store(store, "2024-01-02", "2024-06-28")
+    assert d.data_source.startswith("snapshot:") and d.symbols == ["AAA"]
+    ref = MarketData.from_frames(bars, ca, None, data_source="synthetic test fixture")
+    free = CostModel(commission_per_share=0, min_commission=0, half_spread_bps=0, impact_coef=0,
+                     max_participation=1e9)
+    cfg = BacktestConfig(costs=free, rebalance_every=10_000)
+    a = run_backtest(BuyAndHold(("AAA",)), d, cfg, start=25)
+    b = run_backtest(BuyAndHold(("AAA",)), ref, cfg, start=25)
+    np.testing.assert_allclose(a.equity.to_numpy(), b.equity.to_numpy(), rtol=1e-9)
+    assert "split" in set(a.events["event"])

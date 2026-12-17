@@ -2,6 +2,24 @@
 
 Updated at the end of every milestone.
 
+## Milestone 7 (equity backtester)
+
+- **Daily bars only.** Fills are at the open plus modelled slippage; intraday paths, auctions and queue position
+  are not simulated. Stop orders and limit orders are not supported.
+- **Cost defaults are assumptions.** The half-spread and impact coefficient are not calibrated to quotes.
+  Use `cost_sensitivity` before trusting any result.
+- **Dividends are credited on the ex-date**, not the pay date, and withholding tax is ignored.
+- **Delisting returns.** Sharadar's delisting returns are not ingested yet, so delisted positions close at the
+  last price with a warning. That flatters strategies that hold failing companies.
+- **Unsupported corporate actions** (spin-offs, mergers paid in stock, rights) are not modelled; a position
+  through one will show a price jump.
+- **Shorting** assumes borrow is always available at a flat rate; recalls and hard-to-borrow fees are ignored.
+- **Cash earns nothing** and margin interest is not charged on negative cash.
+- **Universe membership** comes from listing dates; index membership history is not available, so
+  index-constrained strategies need their own point-in-time constituent lists.
+- **Example strategies** (`BuyAndHold`, `CrossSectionalMomentum`, `MovingAverageTrend`) exist to test the engine
+  and make no claim of profitability. Tests use synthetic bars.
+
 ## Milestone 6 (options analytics)
 
 - **Risk-free rate and dividends are inputs.** No rate provider is connected yet, so the caller supplies the
