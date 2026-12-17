@@ -2,6 +2,17 @@
 
 Updated at the end of every milestone.
 
+## Milestone 11 (paper trading)
+
+- **Daily cycle only.** Orders are market-on-open; there are no limit, stop or intraday orders.
+- **Options are not paper-traded yet.** The ledger handles equities and ETFs; option strategies can be studied
+  in the M8 chain backtester.
+- **Prices depend on ingestion.** Paper fills use whatever has been ingested and snapshotted. With the
+  sample-tier Sharadar key no current prices exist, so live paper trading needs a paid data plan.
+- **Delistings** are not processed automatically in the ledger; a delisted holding shows as stale until it is
+  closed with an order.
+- **Same cost model as backtests.** Its defaults are assumptions, not measured execution quality.
+
 ## Milestone 10 (signals and risk)
 
 - **Signals need out-of-sample history.** Until M9 walk-forward predictions have accumulated (250 dates by
