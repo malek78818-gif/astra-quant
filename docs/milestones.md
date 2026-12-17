@@ -10,7 +10,7 @@
 | M6 | Options analytics (pricing, IV, greeks, surface) | Done (PR #6) |
 | M7 | Equity backtesting engine | Done (PR #7) |
 | M8 | Chain-based options backtesting | Done (PR #8) |
-| M9 | Machine-learning engine | |
+| M9 | Machine-learning engine | Done (PR #9) |
 | M10 | Signals and portfolio risk | |
 | M11 | Paper trading | |
 | M12 | Streamlit dashboard and full documentation | |

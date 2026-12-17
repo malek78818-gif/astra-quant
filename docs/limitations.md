@@ -2,6 +2,20 @@
 
 Updated at the end of every milestone.
 
+## Milestone 9 (machine-learning engine)
+
+- **Calibrated classifiers are fitted on 80% of each training window**; the rest calibrates them. A model refit
+  on all data would be slightly stronger but its calibration could not be checked.
+- **Small hyperparameter grids.** Tuning is deliberately limited to reduce overfitting; it is not exhaustive.
+- **The loss-difference test** assumes the per-date differences are stationary; with few test dates its p-values
+  are rough. Multiple models and targets need a multiple-testing correction (M5's `benjamini_hochberg`).
+- **Cross-sectional dependence.** Rows on the same date are correlated; tests aggregate per date first, but
+  permutation importance does not.
+- **Artifacts are joblib pickles.** Load only artifacts you created; the hash check catches changes after
+  registration, not a malicious file registered in the first place.
+- **No live model yet.** Tests use synthetic panels with planted signal (detected) and with no signal (reported
+  as no edge). Nothing has been trained on market data.
+
 ## Milestone 8 (options backtesting)
 
 - **End-of-day quotes only.** Fills use the next session's closing NBBO, so intraday entries and exits, and the
