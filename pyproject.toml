@@ -28,6 +28,7 @@ dependencies = [
     "statsmodels>=0.14",
     "arch>=7.0",
     "scikit-learn>=1.4",
+    "joblib>=1.4",
     "xgboost>=2.0",
     "plotly>=5.20",
     "streamlit>=1.35",

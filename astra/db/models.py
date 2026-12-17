@@ -299,3 +299,32 @@ class Experiment(Base):
     status: Mapped[str] = mapped_column(String(16), default="created")
     started_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(TS)
+
+
+class ModelVersion(Base):
+    """A trained model: what it predicts, the data and window it saw, its out-of-sample record, and where the
+    serialised artifact lives (with a hash so a tampered or swapped file is refused on load)."""
+
+    __tablename__ = "model_version"
+    __table_args__ = {"schema": "research"}
+
+    model_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    model_kind: Mapped[str] = mapped_column(String(32))
+    task: Mapped[str] = mapped_column(String(16))
+    target: Mapped[str] = mapped_column(String(64))
+    horizon: Mapped[int] = mapped_column(Integer)
+    params: Mapped[dict[str, Any]] = mapped_column()
+    features: Mapped[list[Any]] = mapped_column()
+    feature_hash: Mapped[str] = mapped_column(String(64))
+    train_start: Mapped[date] = mapped_column(Date)
+    train_end: Mapped[date] = mapped_column(Date)
+    data_source: Mapped[str] = mapped_column(Text)
+    snapshot_id: Mapped[str | None] = mapped_column(ForeignKey("ops.data_snapshot.snapshot_id"))
+    oos_metrics: Mapped[dict[str, Any]] = mapped_column()
+    artifact_path: Mapped[str] = mapped_column(Text)
+    artifact_sha256: Mapped[str] = mapped_column(String(64))
+    code_version: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="candidate")
+    created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+    notes: Mapped[str | None] = mapped_column(Text)

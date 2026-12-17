@@ -300,3 +300,28 @@ def test_option_chains_from_store_feed_the_options_backtest(engine):
     res = run_options_backtest(Scripted(long_call(100.0, date(2024, 4, 19))), chains, UnderlyingData(bars),
                                data_source="snapshot:test")
     assert res.fills["price"].iloc[0] == q[(q["right"] == "C") & (q["strike"] == 100)]["ask"].iloc[1]
+
+
+def test_model_registry_round_trip_and_tamper_check(engine, tmp_path):
+    from astra.core.errors import DataIntegrityError as DIE
+    from astra.ml.models import build
+    from astra.ml.registry import list_models, load_model, register_model, set_status
+
+    rng = np.random.default_rng(0)
+    x = pd.DataFrame({"a": rng.normal(size=200), "b": rng.normal(size=200)})
+    y = (x["a"] > 0).astype(float)
+    model = build("logistic", "classification").fit(x, y)
+    with session_scope(engine) as s:
+        mid = register_model(s, model, artifact_dir=tmp_path, name="test", model_kind="logistic",
+                             task="classification", target="up_5", horizon=5, params={}, features=["a", "b"],
+                             train_start=date(2020, 1, 1), train_end=date(2020, 12, 31),
+                             data_source="synthetic test fixture", oos_metrics={"auc": 0.9})
+        loaded, row = load_model(s, mid)
+        np.testing.assert_allclose(loaded.predict_proba(x), model.predict_proba(x))
+        assert row.status == "candidate" and len(row.artifact_sha256) == 64
+        set_status(s, mid, "approved")
+        assert list_models(s)["status"].iloc[0] == "approved"
+        with open(row.artifact_path, "ab") as f:
+            f.write(b"tampered")
+        with pytest.raises(DIE):
+            load_model(s, mid)
