@@ -21,7 +21,7 @@ providers:
     base_url: https://api.tiingo.com
     rate_limit_per_min: 50
     datasets: [daily_bars, corporate_actions]
-  sharadar:
+  sharadar:   # key from ASTRA_SHARADAR_API_KEY
     enabled: false
     kind: sharadar
     base_url: https://data.nasdaq.com/api/v3
@@ -31,7 +31,7 @@ providers:
   thetadata:
     enabled: false
     kind: thetadata
-    base_url: http://127.0.0.1:25510
+    base_url: http://127.0.0.1:25503   # Theta Terminal v3, running locally
     rate_limit_per_min: 600
     datasets: [option_chains]
 

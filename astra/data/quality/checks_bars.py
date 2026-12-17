@@ -21,6 +21,8 @@ COMMON_SPLIT_RATIOS = (1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 8.0, 10.0, 15.0, 20.0, 1 / 
 
 SPLIT_TYPES = {"split", "reverse_split", "stock_split"}
 DIVIDEND_TYPES = {"dividend", "cash_dividend", "special_dividend"}
+# Actions that change vendor-adjusted prices but that Astra does not model yet (reported as warnings).
+UNMODELLED_TYPES = {"spinoff", "spinoff_dividend", "spinoffdividend", "rights"}
 
 
 def _by_symbol(df: pd.DataFrame) -> list[tuple[str, pd.DataFrame]]:
@@ -303,6 +305,7 @@ class AdjustmentConsistency:
             splits = _actions_for(ctx, sym, SPLIT_TYPES)
             split_ratio = splits.groupby("ex_date")["ratio"].prod().astype(float)
             divs = _actions_for(ctx, sym, DIVIDEND_TYPES).groupby("ex_date")["amount"].sum().astype(float)
+            unmodelled = set(pd.DatetimeIndex(_actions_for(ctx, sym, UNMODELLED_TYPES)["ex_date"]))
             expected = np.ones(len(step))
             has_split = step_dates.isin(split_ratio.index)
             expected[has_split] *= split_ratio.reindex(step_dates[has_split]).to_numpy()
@@ -316,12 +319,14 @@ class AdjustmentConsistency:
             for i in np.where(bad)[0]:
                 d = step_dates[i]
                 has_action = bool(has_split[i] or has_div[i])
+                explained = d in unmodelled
                 out.flag(g.index[i + 1], QualityFlag.ADJUSTMENT_INCONSISTENT)
                 out.issues.append(DQIssue(
-                    rule=self.rule, severity=Severity.CRITICAL, dataset=ctx.dataset, symbol=sym,
-                    start=d, end=d, n_rows=1,
+                    rule=self.rule, severity=Severity.WARNING if explained else Severity.CRITICAL,
+                    dataset=ctx.dataset, symbol=sym, start=d, end=d, n_rows=1,
                     message=(f"Adjustment factor changed by x{step[i]:.6f}; expected x{expected[i]:.6f}"
-                             + ("" if has_action else " (no corporate action recorded on this date)")),
+                             + (" (unmodelled action such as a spin-off on this date)" if explained else
+                                "" if has_action else " (no corporate action recorded on this date)")),
                     details={"observed_step": float(step[i]), "expected_step": float(expected[i])},
                 ))
         return out

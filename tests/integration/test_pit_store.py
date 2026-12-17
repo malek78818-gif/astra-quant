@@ -222,3 +222,32 @@ def test_option_chain_point_in_time(engine):
         chain = store.option_chain("TEST", ny("2024-03-05 16:30"))
         assert len(chain) == 3 and (chain["origin"] == "observed").all()
         assert set(chain["option_right"]) == {"C", "P"}
+
+
+def test_vendor_ids_separate_reused_tickers_and_reference_sync(engine):
+    from astra.data.reference import apply_sharadar_tickers
+
+    old = make_bars("ABC", start="2024-01-02", end="2024-02-29", seed=11).assign(vendor_id="111")
+    new = make_bars("ABC", start="2024-05-01", end="2024-06-28", seed=12).assign(vendor_id="222")
+    with session_scope(engine) as s:
+        svc = IngestService(s)
+        svc.ingest(batch("daily_bars", old, provider="sharadar"))
+        svc.ingest(batch("daily_bars", new, provider="sharadar"))
+        ids = s.execute(text("select count(distinct security_id) from market.bar_daily")).scalar()
+        assert ids == 2  # same ticker, two companies
+        tickers = pd.DataFrame([
+            {"permaticker": 111, "ticker": "ABC", "name": "Old ABC", "isdelisted": "Y", "category": "Domestic",
+             "sector": "Energy", "industry": "Oil", "firstpricedate": "2024-01-02", "lastpricedate": "2024-02-29"},
+            {"permaticker": 222, "ticker": "ABC", "name": "New ABC", "isdelisted": "N", "category": "Domestic",
+             "sector": "Tech", "industry": "Software", "firstpricedate": "2024-05-01", "lastpricedate": "2024-06-28"},
+        ])
+        res = apply_sharadar_tickers(s, tickers, retrieved_at=RETRIEVED)
+        assert res.delisted == 1
+        store = snapshot(s)
+        feb = store.universe(ny("2024-02-15 20:00"))
+        jun = store.universe(ny("2024-06-15 20:00"))
+        assert len(feb) == 1 and len(jun) == 1 and feb["security_id"].iloc[0] != jun["security_id"].iloc[0]
+        a = store.bars(["ABC"], "2024-01-01", "2024-12-31", as_of=ny("2024-02-15 20:00"))
+        assert a["session_date"].max() <= pd.Timestamp("2024-02-15")
+        b = store.bars(["ABC"], "2024-01-01", "2024-12-31", as_of=ny("2024-06-28 20:00"))
+        assert b["session_date"].min() == pd.Timestamp("2024-05-01")  # the new company only

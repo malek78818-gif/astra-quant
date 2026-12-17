@@ -2,6 +2,25 @@
 
 Updated at the end of every milestone.
 
+## Milestone 3 (Sharadar and ThetaData adapters)
+
+- **Not yet run against the live APIs.** The adapters follow the vendors' published documentation (read on
+  2026-12-17) and are tested offline with hand-written responses of the documented shape. The first live run
+  (`astra ingest ... --dry-run`) may reveal field differences; they will be fixed before any research uses the data.
+- **Unsplit OHLV is derived.** Sharadar publishes split-adjusted open/high/low/volume; Astra recovers unadjusted
+  values with the split factor. Close is observed directly (`closeunadj`).
+- **SF1 filing time of day** is unknown; 23:59 New York on the filing date is used.
+- **Sector and industry** from TICKERS are current values only. Point-in-time sector exposure before the
+  retrieval date is unavailable until a historical classification source is added.
+- **Ticker changes** are handled through Sharadar's permaticker, but `ACTIONS` ticker-change events are not yet
+  replayed into `ref.symbol_history`; a renamed company's old ticker resolves only through bars ingested under it.
+- **Spin-offs** are recorded and reported (warning), not adjusted for.
+- **ThetaData quote/underlying timing.** Option bid/ask are from report generation (~17:15 New York) while the
+  underlying price is the 16:00 close; the intrinsic-value check is a warning for that reason.
+- **Greeks and IV from ThetaData are not ingested**; Astra computes its own in M6 so models are consistent.
+- **Bulk history.** Ingesting many years of full chains row-by-row into PostgreSQL will be slow; Parquet
+  partitions for bulk chains arrive with options backtesting (M8).
+
 ## Milestone 2 (database and point-in-time store)
 
 - **Inferred availability.** Vendors rarely publish when an end-of-day bar became available, so bars use
@@ -22,8 +41,7 @@ Updated at the end of every milestone.
 ## Milestone 1 (foundations and data quality)
 
 - (Resolved in M2: issues and lineage are now persisted in `ops.dq_issue` and `ops.ingest_batch`.)
-- **Only a file provider.** Network adapters (Tiingo, Sharadar, SEC EDGAR, an options vendor) arrive in M3.
-  Enabling one in config today raises a `ConfigError` instead of silently falling back to another source.
+- (Resolved in M3: Sharadar and ThetaData adapters added. Other vendors still raise a `ConfigError` when enabled.)
 - **Calendar coverage.** Session checks use `exchange_calendars` XNYS, whose default history starts about 20 years
   back. Bars outside its coverage are reported as unchecked (info), not validated.
 - **Unscheduled closures.** Market closures outside the calendar library's data (for example national days of
