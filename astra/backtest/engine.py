@@ -130,7 +130,7 @@ def run_backtest(strategy: Strategy, data: MarketData, config: BacktestConfig | 
     for t in range(t0, t1 + 1):
         d = sessions[t]
         # 1. corporate actions before the open
-        for j in np.nonzero(data.split_ratio[t] != 1)[0]:
+        for j in np.nonzero(data.split_ratio[t] != 1)[0].tolist():
             r = data.split_ratio[t, j]
             if shares[j] != 0:
                 events.append({"date": d, "symbol": data.symbols[j], "event": "split", "value": r,
@@ -138,7 +138,7 @@ def run_backtest(strategy: Strategy, data: MarketData, config: BacktestConfig | 
             shares[j] *= r
             avg_cost[j] /= r
             last_px[j] /= r
-        for j in np.nonzero(data.dividend[t] > 0)[0]:
+        for j in np.nonzero(data.dividend[t] > 0)[0].tolist():
             if shares[j] != 0:
                 amt = shares[j] * data.dividend[t, j]
                 cash += amt
