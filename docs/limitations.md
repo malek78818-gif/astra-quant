@@ -2,6 +2,17 @@
 
 Updated at the end of every milestone.
 
+## Milestone 4 (feature engine)
+
+- **Options features move to M6**, where implied volatility and greeks are computed.
+- **Valuation multiples use reported basic shares** from the latest quarterly filing. A split after that
+  filing distorts market cap until the next filing; a split adjustment for shares is a follow-up.
+- **TTM values rely on the ART dimension.** Companies without as-reported trailing values get no TTM features.
+- **Feature cache** is keyed by a hash of the input panel and feature definitions; it is local Parquet, not yet
+  registered in the database.
+- **Synthetic test series.** Feature tests run on random-walk fixtures; they verify formulas and timing, not that
+  any feature predicts anything.
+
 ## Milestone 3 (Sharadar and ThetaData adapters)
 
 - **Live checks so far (2026-12-17).** A Sharadar dry run on a sample-tier key confirmed the SEP, ACTIONS
