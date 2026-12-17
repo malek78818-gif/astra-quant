@@ -2,6 +2,24 @@
 
 Updated at the end of every milestone.
 
+## Milestone 6 (options analytics)
+
+- **Risk-free rate and dividends are inputs.** No rate provider is connected yet, so the caller supplies the
+  rate with its source and the source is stored with every analysed row. Dividends should be announced ones
+  from the point-in-time store; a yield assumption must be labelled as such.
+- **American pricing is slow in pure Python.** A 150-step tree for IV and greeks takes about 40 ms per contract
+  (around 10 s for 250 contracts). Large chains should set `spread_ivs=False` or filter strikes first.
+- **Escrowed-dividend model.** It slightly misprices options when dividends are large relative to the price;
+  borrow costs and hard-to-borrow fees are not modelled.
+- **End-of-day quotes.** ThetaData EOD quotes and the underlying close are not simultaneous, so small parity
+  and IV errors are expected near the close. OI is as of the prior session.
+- **No extrapolation.** Constant-maturity IV and ATM IV are NaN when the target is outside quoted expiries or
+  strikes. That is deliberate.
+- **Probability of profit is a model figure** (risk-neutral lognormal), not a forecast.
+- **Capital required is simplified.** Defined-risk spreads use max loss; cash-secured puts the strike cash;
+  covered calls the net debit. Broker margin rules differ.
+- **Tests use synthetic chains** generated from known models; live ThetaData checks wait on Theta Terminal.
+
 ## Milestone 5 (statistical research engine)
 
 - **Research statistics are gross of costs.** Momentum and pairs studies measure predictability, not tradable
