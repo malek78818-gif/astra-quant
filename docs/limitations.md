@@ -2,10 +2,26 @@
 
 Updated at the end of every milestone.
 
+## Milestone 2 (database and point-in-time store)
+
+- **Inferred availability.** Vendors rarely publish when an end-of-day bar became available, so bars use
+  16:00 New York + 2 h unless the source supplies a time. Rows carry `available_at_inferred = true`.
+- **Corporate-action availability** defaults to the ex-date when no declaration date is supplied, which is
+  later than reality (usually announced earlier) and therefore safe for look-ahead but can make a split look
+  unannounced on the days before it. Sharadar supplies declaration dates for dividends; splits may stay inferred.
+- **Symbol changes.** Securities are matched by ticker via `ref.symbol_history`. Ticker changes and reused
+  tickers need permanent vendor ids, which arrive with the Sharadar adapter in M3; until then a reused ticker
+  maps to the same security.
+- **Bars are checked without stored corporate actions** unless the caller passes them to `IngestService.ingest`,
+  so the adjustment reconciliation runs only when both are supplied together.
+- **Unsupported actions** (spin-offs, rights, mergers) are listed in `adjustment_problems` and not applied.
+- **Option quotes are stored row-wise in PostgreSQL.** Full historical chains (tens of millions of rows) will move
+  to Parquet partitions referenced from `market.dataset_ref` in M3/M8.
+- **Delisting dates** are set on `ref.security`; populating them automatically comes with the M3 vendor adapter.
+
 ## Milestone 1 (foundations and data quality)
 
-- **No database yet.** Issues and lineage live in memory on `DQReport` / `RawBatch`; persistence to
-  `ops.dq_issue` and `ops.ingest_batch` arrives in M2.
+- (Resolved in M2: issues and lineage are now persisted in `ops.dq_issue` and `ops.ingest_batch`.)
 - **Only a file provider.** Network adapters (Tiingo, Sharadar, SEC EDGAR, an options vendor) arrive in M3.
   Enabling one in config today raises a `ConfigError` instead of silently falling back to another source.
 - **Calendar coverage.** Session checks use `exchange_calendars` XNYS, whose default history starts about 20 years

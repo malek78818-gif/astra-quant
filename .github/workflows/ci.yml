@@ -6,6 +6,19 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: astra
+          POSTGRES_PASSWORD: astra
+          POSTGRES_DB: astra
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U astra" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ASTRA_DATABASE_URL: postgresql+psycopg://astra:astra@localhost:5432/astra
+      ASTRA_TEST_DATABASE_URL: postgresql+psycopg://astra:astra@localhost:5432/astra_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,4 +27,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: mypy astra
+      - name: Create test database
+        run: PGPASSWORD=astra psql -h localhost -U astra -d astra -c "CREATE DATABASE astra_test"
+      - name: Migrations apply cleanly and match the models
+        run: alembic upgrade head && alembic check
       - run: pytest --cov=astra --cov-report=term-missing

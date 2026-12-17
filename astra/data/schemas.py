@@ -68,3 +68,13 @@ OPTION_QUOTES = FrameSchema(
 )
 
 SCHEMAS = {s.name: s for s in (DAILY_BARS, CORPORATE_ACTIONS, OPTION_QUOTES)}
+
+FUNDAMENTALS = FrameSchema(
+    name="fundamentals",
+    required=("symbol", "fiscal_period", "period_end", "line_item", "value", "filed_at"),
+    numeric=("value",),
+    dates=("period_end", "filed_at"),
+    key=("symbol", "fiscal_period", "line_item", "filed_at"),
+)
+
+SCHEMAS[FUNDAMENTALS.name] = FUNDAMENTALS
