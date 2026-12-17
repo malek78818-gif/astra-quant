@@ -2,6 +2,26 @@
 
 Updated at the end of every milestone.
 
+## Milestone 5 (statistical research engine)
+
+- **Research statistics are gross of costs.** Momentum and pairs studies measure predictability, not tradable
+  profit. Net results come from the M7 backtester.
+- **Normal and linear assumptions.** Bayesian intervals assume normal returns, so fat tails make them too
+  narrow. Regressions assume linear conditional means.
+- **Overlapping targets.** `ols` defaults to the Newey-West lag rule; overlapping forward returns need at least
+  `horizon - 1` lags passed explicitly. `logit` uses HC1 errors and does not correct for overlap.
+- **Delisting returns.** Cross-sectional momentum closes a delisted name at its last price. Vendor delisting
+  returns are not applied, so results for names that delist for cause are optimistic.
+- **Johansen with driftless prices.** With an unrestricted constant the trace test over-rejects the full-rank
+  hypothesis in finite samples (about 1 in 6 planted single-relationship pairs in tests). A full-rank answer
+  should be treated with suspicion; `det_order=-1` is available.
+- **Local optima.** Markov-switching likelihoods have several optima. The fit uses 20 seeded random starts and is
+  reproducible, but a different seed can give a different answer on real data.
+- **Multiple testing is not automatic.** Studies report raw p-values. Running many (pairs, characteristics,
+  lookbacks) requires passing them through `benjamini_hochberg` or `holm`.
+- **Tests use synthetic series with planted effects.** They verify the estimators and timing rules, not that any
+  effect exists in real markets.
+
 ## Milestone 4 (feature engine)
 
 - **Options features move to M6**, where implied volatility and greeks are computed.
