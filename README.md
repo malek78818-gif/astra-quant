@@ -4,7 +4,7 @@ An institutional-style **quantitative research and paper-trading laboratory** fo
 options. It is strictly educational: there is no brokerage connectivity, no real-money execution and no
 autonomous trading, and the test suite fails if a brokerage SDK or order-routing code is added.
 
-> Status: **Milestone 1 of 12** (foundations and data-quality engine). See the
+> Status: **Milestone 2 of 12** (database and point-in-time store). See the
 > [architecture and implementation plan](https://claude.ai/artifact/2aay4Zc29ZTreH7jSFG99n) and
 > [`docs/milestones.md`](docs/milestones.md).
 
@@ -22,8 +22,15 @@ autonomous trading, and the test suite fails if a brokerage SDK or order-routing
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                      # unit tests
+pytest                      # unit tests (integration tests skip without a database)
 ruff check . && mypy astra  # lint and types
+
+# PostgreSQL (integration tests and the point-in-time store)
+docker compose up -d db
+export ASTRA_DATABASE_URL=postgresql+psycopg://astra:astra@localhost:5432/astra
+export ASTRA_TEST_DATABASE_URL=postgresql+psycopg://astra:astra@localhost:5432/astra_test
+astra db upgrade
+pytest tests/integration
 ```
 
 Run the data-quality engine on a CSV export:
@@ -50,13 +57,21 @@ astra/
   data/
     providers/ provider protocol, lineage-stamped RawBatch, CSV file provider, registry
     quality/   data-quality checks and engine
+    corporate_actions.py  split/dividend adjustment factors
+    ingest.py  lineage-preserving ingestion into PostgreSQL
+    snapshot.py frozen data snapshots and DQ overrides
+    pit_store.py point-in-time reads (bars, actions, fundamentals, option chains, universe)
+  db/          SQLAlchemy models and sessions
   cli.py       `astra` command
-tests/unit/    unit tests (synthetic fixtures with planted defects; never used as market data)
+tests/unit/    unit tests
+tests/integration/ PostgreSQL tests (ingestion, snapshots, look-ahead and leakage properties)
+migrations/    Alembic migrations (synthetic fixtures with planted defects; never used as market data)
 docs/          methodology, limitations, milestones
 ```
 
 ## Documentation
 
 - [Data quality](docs/data_quality.md): every rule, its severity and how it is computed.
+- [Point-in-time storage](docs/point_in_time.md): availability times, snapshots, adjustment convention.
 - [Known limitations](docs/limitations.md): updated at every milestone.
 - [Milestones](docs/milestones.md): plan and status.

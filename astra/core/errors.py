@@ -27,3 +27,7 @@ class DataQualityError(AstraError):
 
 class ForbiddenOperation(AstraError):
     """An operation that the platform's guardrails prohibit (e.g. real order routing)."""
+
+
+class LookAheadError(AstraError):
+    """A query asked for information beyond what was available at the requested time or snapshot."""

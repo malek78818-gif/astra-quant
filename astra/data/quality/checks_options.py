@@ -9,6 +9,14 @@ from astra.core.types import QualityFlag, Severity
 from astra.data.quality.model import CheckContext, CheckOutput, DQIssue, QualityCheck
 
 
+def _local_day(s: pd.Series) -> pd.Series:
+    """Exchange-local calendar day (tz-aware stamps are converted to New York time first)."""
+    t = pd.to_datetime(s)
+    if t.dt.tz is not None:
+        t = t.dt.tz_convert("America/New_York").dt.tz_localize(None)
+    return t.dt.normalize()
+
+
 def _issue(ctx: CheckContext, rule: str, sev: Severity, rows: pd.DataFrame, msg: str, **details: object) -> DQIssue:
     return DQIssue(
         rule=rule, severity=sev, dataset=ctx.dataset,
@@ -46,7 +54,7 @@ class OptionQuoteSanity:
         negative = (df["bid"] < 0) | (df["ask"] < 0)
         crossed = df["bid"] > df["ask"]
         zero_bid = df["bid"] == 0
-        expired = df["quote_time"].dt.normalize() > df["expiry"].dt.normalize()
+        expired = _local_day(df["quote_time"]) > _local_day(df["expiry"])
         bad_right = ~df["right"].astype(str).str.upper().isin({"C", "P", "CALL", "PUT"})
         for mask, bit in ((missing, QualityFlag.MISSING_VALUE), (negative | crossed, QualityFlag.CROSSED_QUOTE),
                           (zero_bid, QualityFlag.ZERO_BID)):

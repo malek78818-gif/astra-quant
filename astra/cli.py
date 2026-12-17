@@ -40,5 +40,19 @@ def dq(
     raise typer.Exit(code=0 if report.passed else 2)
 
 
+db_app = typer.Typer(help="Database management.")
+app.add_typer(db_app, name="db")
+
+
+@db_app.command("upgrade")
+def db_upgrade(revision: str = typer.Argument("head")) -> None:
+    """Apply Alembic migrations (uses ASTRA_DATABASE_URL or the settings file)."""
+    from alembic import command
+    from alembic.config import Config
+
+    command.upgrade(Config("alembic.ini"), revision)
+    typer.echo(f"database at {revision}")
+
+
 if __name__ == "__main__":
     app()

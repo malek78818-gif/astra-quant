@@ -2,9 +2,9 @@
 
 | # | Milestone | Status |
 | --- | --- | --- |
-| M1 | Foundations and data-quality engine | Done (this PR) |
-| M2 | PostgreSQL schema, lineage, snapshots, point-in-time store, corporate-action adjustment | Next |
-| M3 | Real provider adapters (equities, fundamentals, one options vendor) | Needs vendor choice and API keys |
+| M1 | Foundations and data-quality engine | Done (PR #1) |
+| M2 | PostgreSQL schema, lineage, snapshots, point-in-time store, corporate-action adjustment | Done (PR #2) |
+| M3 | Real provider adapters (equities, fundamentals, one options vendor) | Next: Sharadar + ThetaData (chosen 2026-12-17) |
 | M4 | Feature engine (technical, statistical, fundamental, options) with leakage tests | |
 | M5 | Statistical research modules | |
 | M6 | Options analytics (pricing, IV, greeks, surface) | |
