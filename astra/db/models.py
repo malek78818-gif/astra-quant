@@ -41,7 +41,7 @@ NAMING = {
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
     "pk": "pk_%(table_name)s",
 }
-SCHEMAS = ("ref", "market", "ops", "research")
+SCHEMAS = ("ref", "market", "ops", "research", "sim")
 
 
 class Base(DeclarativeBase):
@@ -328,3 +328,75 @@ class ModelVersion(Base):
     status: Mapped[str] = mapped_column(String(16), default="candidate")
     created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
     notes: Mapped[str | None] = mapped_column(Text)
+
+
+# ------------------------------------------------------------------------------------------ sim (paper trading)
+class PaperAccount(Base):
+    """A hypothetical account. Nothing in the ``sim`` schema is connected to a broker or to real money."""
+
+    __tablename__ = "paper_account"
+    __table_args__ = {"schema": "sim"}
+
+    account_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    initial_cash: Mapped[float] = mapped_column(Float)
+    benchmark: Mapped[str | None] = mapped_column(String(16))
+    config: Mapped[dict[str, Any]] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+    status: Mapped[str] = mapped_column(String(16), default="active")
+
+
+class PaperOrder(Base):
+    __tablename__ = "paper_order"
+    __table_args__ = (
+        CheckConstraint("qty <> 0", name="nonzero_qty"),
+        Index("ix_paper_order_account_status", "account_id", "status"),
+        {"schema": "sim"},
+    )
+
+    order_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    account_id: Mapped[str] = mapped_column(ForeignKey("sim.paper_account.account_id"))
+    created_at: Mapped[datetime] = mapped_column(TS)
+    decision_date: Mapped[date] = mapped_column(Date)
+    symbol: Mapped[str] = mapped_column(String(16))
+    qty: Mapped[float] = mapped_column(Float)  # signed shares
+    order_type: Mapped[str] = mapped_column(String(16), default="market_on_open")
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    reason: Mapped[str | None] = mapped_column(Text)
+    signal: Mapped[dict[str, Any] | None] = mapped_column()
+    expires_after_sessions: Mapped[int] = mapped_column(Integer, default=3)
+
+
+class PaperFill(Base):
+    __tablename__ = "paper_fill"
+    __table_args__ = (CheckConstraint("hypothetical", name="always_hypothetical"), {"schema": "sim"})
+
+    fill_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    order_id: Mapped[str | None] = mapped_column(ForeignKey("sim.paper_order.order_id"))
+    account_id: Mapped[str] = mapped_column(ForeignKey("sim.paper_account.account_id"))
+    session_date: Mapped[date] = mapped_column(Date)
+    symbol: Mapped[str] = mapped_column(String(16))
+    qty: Mapped[float] = mapped_column(Float)
+    price: Mapped[float] = mapped_column(Float)
+    reference_price: Mapped[float] = mapped_column(Float)
+    commission: Mapped[float] = mapped_column(Float)
+    slippage_bps: Mapped[float] = mapped_column(Float)
+    kind: Mapped[str] = mapped_column(String(24))  # fill | split | dividend | delisting
+    price_source: Mapped[str] = mapped_column(Text)
+    hypothetical: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    recorded_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
+class PaperMark(Base):
+    __tablename__ = "paper_mark"
+    __table_args__ = (UniqueConstraint("account_id", "session_date"), {"schema": "sim"})
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    account_id: Mapped[str] = mapped_column(ForeignKey("sim.paper_account.account_id"))
+    session_date: Mapped[date] = mapped_column(Date)
+    cash: Mapped[float] = mapped_column(Float)
+    positions: Mapped[dict[str, Any]] = mapped_column()
+    equity: Mapped[float] = mapped_column(Float)
+    benchmark_value: Mapped[float | None] = mapped_column(Float)
+    stale_symbols: Mapped[list[Any]] = mapped_column()
+    price_source: Mapped[str] = mapped_column(Text)

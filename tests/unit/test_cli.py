@@ -24,3 +24,14 @@ def test_cli_dq_exit_codes(tmp_path):
     r = CliRunner().invoke(app, ["dq", str(bad), "--config", str(ROOT / "config/default.yaml"),
                                  "--issues-out", str(out)])
     assert r.exit_code == 2 and out.exists()
+
+
+def test_paper_commands_are_registered() -> None:
+    from typer.testing import CliRunner
+
+    from astra.cli import app
+
+    out = CliRunner().invoke(app, ["paper", "--help"])
+    assert out.exit_code == 0 and "Hypothetical" in out.output
+    for cmd in ("open", "order", "process", "status"):
+        assert cmd in out.output

@@ -12,7 +12,7 @@
 | M8 | Chain-based options backtesting | Done (PR #8) |
 | M9 | Machine-learning engine | Done (PR #9) |
 | M10 | Signals and portfolio risk | Done (PR #10) |
-| M11 | Paper trading | |
+| M11 | Paper trading | Done (PR #11) |
 | M12 | Streamlit dashboard and full documentation | |
 
 Each milestone ends with: automated tests passing, an inspection of the implementation, calculation checks
