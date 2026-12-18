@@ -62,7 +62,7 @@ def _page(name: str, url: str, click: bool) -> None:
 
     st.session_state["db_url"] = url
     common.sidebar()
-    importlib.import_module(f"astra.dashboard.pages.{name}").render()
+    importlib.import_module(f"astra.dashboard.views.{name}").render()
     _ = click
 
 
@@ -92,3 +92,19 @@ def test_no_synthetic_data_without_label(fixture_db):
         labels = {r[0] for r in c.execute(text("select distinct source_label from ops.ingest_batch"))}
     assert labels == {"synthetic test fixture"}
     _ = np
+
+
+def test_app_entry_point_uses_explicit_navigation(fixture_db, monkeypatch):
+    """A ``pages/`` folder beside app.py makes Streamlit auto-discover modules and show blank pages."""
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+
+    import astra.dashboard as pkg
+
+    assert not (Path(pkg.__file__).parent / "pages").exists()
+    monkeypatch.setenv("ASTRA_DATABASE_URL", fixture_db)
+    at = AppTest.from_file(str(Path(pkg.__file__).parent / "app.py"), default_timeout=180)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.title and at.title[0].value == "Overview"

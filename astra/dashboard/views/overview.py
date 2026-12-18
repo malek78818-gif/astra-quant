@@ -35,5 +35,5 @@ def render() -> None:
     st.subheader("Snapshots")
     st.dataframe(snaps, use_container_width=True, hide_index=True)
     if not universe.empty:
-        st.caption(f"Universe in the selected snapshot today: {len(universe)} securities "
+        st.caption(f"Universe at the snapshot cutoff: {len(universe)} securities "
                    f"({int(universe['delisted_at'].notna().sum())} later delisted).")

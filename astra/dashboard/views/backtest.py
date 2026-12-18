@@ -10,7 +10,7 @@ from astra.backtest.engine import Strategy
 from astra.backtest.metrics import drawdown
 from astra.backtest.strategies import BuyAndHold, CrossSectionalMomentum, MovingAverageTrend
 from astra.dashboard import common, data, theme
-from astra.dashboard.pages.market_data import universe_symbols
+from astra.dashboard.views.market_data import universe_symbols
 
 TITLE, ICON = "Equity backtests", "⏱️"
 

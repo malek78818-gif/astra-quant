@@ -6,7 +6,7 @@ import streamlit as st
 
 from astra.core.errors import AstraError
 from astra.dashboard import common, data, theme
-from astra.dashboard.pages.market_data import universe_symbols
+from astra.dashboard.views.market_data import universe_symbols
 from astra.risk import (
     DEFAULT_SCENARIOS,
     RiskLimits,

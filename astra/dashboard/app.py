@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from astra.dashboard import common
-from astra.dashboard.pages import PAGES
+from astra.dashboard.views import PAGES
 
 st.set_page_config(page_title="ASTRA QUANT", page_icon="📊", layout="wide")
 common.sidebar()

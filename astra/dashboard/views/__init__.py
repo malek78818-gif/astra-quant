@@ -1,6 +1,6 @@
 """Dashboard pages. Each module exposes ``TITLE``, ``ICON`` and ``render()``."""
 
-from astra.dashboard.pages import (
+from astra.dashboard.views import (
     backtest,
     data_quality,
     features,

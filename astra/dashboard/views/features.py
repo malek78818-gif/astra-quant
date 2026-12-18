@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from astra.dashboard import common, data, theme
-from astra.dashboard.pages.market_data import universe_symbols
+from astra.dashboard.views.market_data import universe_symbols
 from astra.features import FeatureEngine
 from astra.features.engine import panel_from_store_bars
 
