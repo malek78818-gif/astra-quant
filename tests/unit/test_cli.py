@@ -35,3 +35,13 @@ def test_paper_commands_are_registered() -> None:
     assert out.exit_code == 0 and "Hypothetical" in out.output
     for cmd in ("open", "order", "process", "status"):
         assert cmd in out.output
+
+
+def test_snapshot_and_dashboard_commands_are_registered() -> None:
+    from typer.testing import CliRunner
+
+    from astra.cli import app
+
+    out = CliRunner().invoke(app, ["snapshot", "--help"])
+    assert out.exit_code == 0 and "create" in out.output and "list" in out.output
+    assert CliRunner().invoke(app, ["dashboard", "--help"]).exit_code == 0

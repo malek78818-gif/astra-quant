@@ -13,7 +13,7 @@
 | M9 | Machine-learning engine | Done (PR #9) |
 | M10 | Signals and portfolio risk | Done (PR #10) |
 | M11 | Paper trading | Done (PR #11) |
-| M12 | Streamlit dashboard and full documentation | |
+| M12 | Streamlit dashboard and full documentation | Done (PR #12) |
 
 Each milestone ends with: automated tests passing, an inspection of the implementation, calculation checks
 against independent references, and an update to `docs/limitations.md`.

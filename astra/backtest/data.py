@@ -114,6 +114,7 @@ def market_data_from_store(store: PointInTimeStore, start: str | pd.Timestamp, e
     events dated on or before each decision (see :class:`HistoryView`).
     """
     as_of = pd.Timestamp(end).tz_localize("America/New_York") + pd.Timedelta(hours=23, minutes=59)
+    as_of = min(as_of, store.cutoff)  # never read past the snapshot
     uni = store.universe(pd.Timestamp(start).tz_localize("America/New_York") + pd.Timedelta(hours=20))
     if symbols is None:
         symbols = sorted(uni["symbol"].unique())
